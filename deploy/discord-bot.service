@@ -1,0 +1,19 @@
+[Unit]
+Description=Discord bot with local dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=discord-bot
+Group=discord-bot
+WorkingDirectory=/opt/discord-bot
+EnvironmentFile=/etc/discord-bot.env
+ExecStart=/opt/discord-bot/discord-bot --config /opt/discord-bot/config.json --no-browser
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

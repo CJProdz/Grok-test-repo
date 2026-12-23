@@ -9,9 +9,11 @@ import (
 	"os/exec"
 	"os/signal"
 	"runtime"
+	"strings"
 	"syscall"
 	"time"
 
+	"github.com/CJProdz/Grok-test-repo/internal/auth"
 	"github.com/CJProdz/Grok-test-repo/internal/bot"
 	"github.com/CJProdz/Grok-test-repo/internal/config"
 	"github.com/CJProdz/Grok-test-repo/internal/dashboard"
@@ -19,7 +21,9 @@ import (
 
 func main() {
 	configFlag := flag.String("config", "", "path to config.json (default: ./config.json or next to the executable)")
-	portFlag := flag.Int("port", 0, "dashboard port (overrides config; default 8080)")
+	hostFlag := flag.String("host", "", "dashboard bind address (overrides config and DASHBOARD_HOST; default 127.0.0.1)")
+	portFlag := flag.Int("port", 0, "dashboard port (overrides config and DASHBOARD_PORT; default 8080)")
+	trustProxy := flag.Bool("trust-proxy", false, "trust X-Forwarded-Proto and X-Forwarded-For from a reverse proxy")
 	noBrowser := flag.Bool("no-browser", false, "do not open the dashboard in a browser")
 	noAutostart := flag.Bool("no-autostart", false, "do not start the Discord bot automatically")
 	flag.Parse()
@@ -33,41 +37,63 @@ func main() {
 	if err != nil {
 		log.Fatalf("load config: %v", err)
 	}
-	if *portFlag != 0 {
-		cfg.Port = *portFlag
-	}
-	if err := cfg.Validate(); err != nil {
+	rt := config.ApplyOverrides(cfg, strings.TrimSpace(*hostFlag), *portFlag, *trustProxy)
+	if err := rt.Validate(); err != nil {
 		log.Fatalf("invalid config: %v", err)
 	}
+	if rt.PasswordFromEnv && len(strings.TrimSpace(rt.EnvPassword)) < auth.MinPasswordLength {
+		log.Fatalf("%s must be at least %d characters", config.EnvPassword, auth.MinPasswordLength)
+	}
+	if !rt.LoopbackOnly() && !rt.PasswordFromEnv && strings.TrimSpace(rt.PasswordHash) == "" {
+		log.Fatalf("dashboard password is required when binding to %s; set %s or configure a password while bound to localhost", rt.Host, config.EnvPassword)
+	}
+
 	if _, err := os.Stat(cfgPath); os.IsNotExist(err) {
-		if err := config.Save(cfgPath, cfg); err != nil {
+		persist := cfg
+		persist.Token = rt.DiskToken
+		if rt.TokenFromEnv {
+			persist.Token = ""
+		}
+		if err := config.Save(cfgPath, persist); err != nil {
 			log.Fatalf("create config: %v", err)
 		}
 		log.Printf("created config file at %s", cfgPath)
 	}
 
 	manager := bot.NewManager()
-	server := dashboard.New(cfgPath, cfg, manager)
+	server := dashboard.New(cfgPath, rt, manager)
+	if rt.PasswordFromEnv && !server.PasswordConfigured() {
+		log.Fatalf("could not configure dashboard password from %s", config.EnvPassword)
+	}
 	if err := server.Start(); err != nil {
 		log.Fatalf("start dashboard: %v", err)
 	}
 
 	url := server.URL()
-	log.Printf("dashboard listening on %s", url)
+	log.Printf("dashboard listening on %s", rt.ListenAddr())
+	if rt.ListenAddr() != strings.TrimPrefix(url, "http://") {
+		log.Printf("open the dashboard at %s", url)
+	}
 	log.Printf("config file: %s", cfgPath)
+	if rt.TokenFromEnv {
+		log.Printf("bot token loaded from %s", config.EnvToken)
+	}
+	if rt.PasswordFromEnv {
+		log.Printf("dashboard password loaded from %s", config.EnvPassword)
+	}
 
-	if cfg.TokenSet() && !*noAutostart {
-		if err := manager.Start(cfg.Token); err != nil {
+	if rt.TokenSet() && !*noAutostart {
+		if err := manager.Start(rt.Token); err != nil {
 			log.Printf("bot did not start: %v", err)
-			log.Printf("open the dashboard to set a token and start the bot")
+			log.Printf("open the dashboard to start the bot")
 		} else {
 			log.Printf("connecting to Discord...")
 		}
-	} else if !cfg.TokenSet() {
+	} else if !rt.TokenSet() {
 		log.Printf("no bot token set; open the dashboard to add one")
 	}
 
-	if !*noBrowser {
+	if !*noBrowser && rt.LoopbackOnly() {
 		openBrowser(url)
 	}
 

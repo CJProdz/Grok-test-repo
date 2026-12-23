@@ -14,6 +14,9 @@ func TestLoadMissingFileReturnsDefaults(t *testing.T) {
 	if cfg.Port != DefaultPort {
 		t.Fatalf("port = %d, want %d", cfg.Port, DefaultPort)
 	}
+	if cfg.Host != DefaultHost {
+		t.Fatalf("host = %q, want %q", cfg.Host, DefaultHost)
+	}
 	if cfg.TokenSet() {
 		t.Fatal("expected empty token")
 	}
@@ -21,7 +24,7 @@ func TestLoadMissingFileReturnsDefaults(t *testing.T) {
 
 func TestSaveAndLoadRoundTrip(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.json")
-	want := Config{Token: "secret-token-value", Port: 9090}
+	want := Config{Token: "secret-token-value", Host: DefaultHost, Port: 9090}
 	if err := Save(path, want); err != nil {
 		t.Fatal(err)
 	}
@@ -59,6 +62,30 @@ func TestLoadRejectsInvalidJSON(t *testing.T) {
 	}
 	if _, err := Load(path); err == nil {
 		t.Fatal("expected parse error")
+	}
+}
+
+func TestApplyOverridesPrefersEnvToken(t *testing.T) {
+	t.Setenv(EnvToken, "env-token-value")
+	t.Setenv(EnvHost, "0.0.0.0")
+	rt := ApplyOverrides(Config{Token: "disk-token", Host: DefaultHost, Port: DefaultPort}, "", 0, false)
+	if !rt.TokenFromEnv || rt.Token != "env-token-value" {
+		t.Fatalf("expected env token, got %+v", rt)
+	}
+	if rt.DiskToken != "disk-token" {
+		t.Fatalf("disk token = %q", rt.DiskToken)
+	}
+	if rt.Host != "0.0.0.0" {
+		t.Fatalf("host = %q", rt.Host)
+	}
+}
+
+func TestIsLoopbackHost(t *testing.T) {
+	if !IsLoopbackHost("127.0.0.1") || !IsLoopbackHost("localhost") {
+		t.Fatal("expected loopback hosts")
+	}
+	if IsLoopbackHost("0.0.0.0") || IsLoopbackHost("192.168.1.10") {
+		t.Fatal("did not expect non-loopback hosts to count as loopback")
 	}
 }
 

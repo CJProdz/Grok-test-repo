@@ -36,6 +36,12 @@ body {
   margin-bottom: 24px;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .eyebrow {
   margin: 0 0 4px;
   color: var(--muted);
@@ -94,6 +100,14 @@ dd { margin: 0; font-size: 16px; }
 
 label { display: grid; gap: 6px; font-size: 14px; }
 
+label.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+label.checkbox input { width: auto; }
+
 input {
   width: 100%;
   border: 1px solid var(--border);
@@ -131,6 +145,7 @@ button:disabled { opacity: 0.6; cursor: default; }
 .pill-offline { background: rgba(237, 66, 69, 0.2); color: var(--bad); }
 
 .hint, .message { color: var(--muted); font-size: 13px; margin: 0; }
+.card > .hint { margin-bottom: 12px; }
 #settings-message { margin-top: 4px; }
 form .hint { margin-top: -4px; }
 .error { color: var(--bad); }
