@@ -1,0 +1,21 @@
+# Local secrets and runtime config
+config.json
+config.json.tmp
+
+# Build output
+/dist/
+/bin/
+*.exe
+*.exe~
+*.dll
+*.test
+*.out
+
+# Go
+vendor/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,6 @@
+{
+  "token": "YOUR_BOT_TOKEN_HERE",
+  "host": "127.0.0.1",
+  "port": 8080,
+  "trust_proxy": false
+}

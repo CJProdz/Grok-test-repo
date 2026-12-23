@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Discord Bot Dashboard</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main class="page">
+    <header class="header">
+      <div>
+        <p class="eyebrow">Dashboard</p>
+        <h1>Discord Bot</h1>
+      </div>
+      <div class="header-actions">
+        <div id="status-pill" class="pill pill-offline">Offline</div>
+        <button id="btn-logout" type="button" class="secondary hidden">Log out</button>
+      </div>
+    </header>
+
+    <section id="login-card" class="card hidden">
+      <h2>Log in</h2>
+      <p class="hint">This dashboard is password protected.</p>
+      <form id="login-form">
+        <label>
+          Password
+          <input id="login-password" type="password" autocomplete="current-password" required />
+        </label>
+        <button type="submit">Log in</button>
+      </form>
+      <p id="login-message" class="message hidden"></p>
+    </section>
+
+    <section id="setup-card" class="card hidden">
+      <h2>Set a dashboard password</h2>
+      <p class="hint">A password is required before this dashboard can be opened remotely.</p>
+      <form id="setup-form">
+        <label>
+          New password
+          <input id="setup-password" type="password" autocomplete="new-password" minlength="8" required />
+        </label>
+        <button type="submit">Save password</button>
+      </form>
+      <p id="setup-message" class="message hidden"></p>
+    </section>
+
+    <div id="app" class="hidden">
+      <section class="card">
+        <h2>Status</h2>
+        <dl class="stats">
+          <div><dt>Bot</dt><dd id="bot-username">—</dd></div>
+          <div><dt>Uptime</dt><dd id="bot-uptime">—</dd></div>
+          <div><dt>Latency</dt><dd id="bot-latency">—</dd></div>
+          <div><dt>Servers</dt><dd id="bot-guilds">—</dd></div>
+        </dl>
+        <p id="bot-error" class="error hidden"></p>
+        <ul id="guild-list" class="guild-list"></ul>
+        <div class="actions">
+          <button id="btn-start" type="button">Start</button>
+          <button id="btn-stop" type="button" class="secondary">Stop</button>
+          <button id="btn-restart" type="button" class="secondary">Restart</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Settings</h2>
+        <p class="hint">The token is never shown in full. Environment variables take precedence over this form.</p>
+        <form id="settings-form">
+          <label>
+            Bot token
+            <input id="token-input" type="password" autocomplete="off" placeholder="Paste a new token to update" />
+          </label>
+          <p id="token-state" class="hint"></p>
+          <label>
+            Bind address
+            <input id="host-input" type="text" required />
+          </label>
+          <label>
+            Dashboard port
+            <input id="port-input" type="number" min="1" max="65535" required />
+          </label>
+          <label class="checkbox">
+            <input id="trust-proxy-input" type="checkbox" />
+            Trust reverse-proxy headers
+          </label>
+          <p class="hint">Default bind address is 127.0.0.1. Binding to another address requires a dashboard password. Changing host or port reloads this page.</p>
+          <button type="submit">Save settings</button>
+        </form>
+        <p id="settings-message" class="message hidden"></p>
+      </section>
+
+      <section class="card">
+        <h2>Dashboard password</h2>
+        <p id="password-state" class="hint"></p>
+        <form id="password-form">
+          <label id="current-password-label">
+            Current password
+            <input id="current-password" type="password" autocomplete="current-password" />
+          </label>
+          <label>
+            New password
+            <input id="new-password" type="password" autocomplete="new-password" minlength="8" required />
+          </label>
+          <button type="submit">Update password</button>
+        </form>
+        <p id="password-message" class="message hidden"></p>
+      </section>
+    </div>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
